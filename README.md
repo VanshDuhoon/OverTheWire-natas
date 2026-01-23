@@ -91,3 +91,81 @@ Changed the cookie value to loggedin=1 and refreshed.
 
 curl -u natas5:<PASSWORD> [http://natas5.natas.labs.overthewire.org/index.php](http://natas5.natas.labs.overthewire.org/index.php) --cookie "loggedin=1"
 ```
+
+##  Level 6: Server-Side Includes
+### Objective:
+Retrieve a secret stored in a separate backend file.
+### Observation:
+The source code contains `include "includes/secret.inc";`.
+### Vulnerability:
+The path to the included file is visible and accessible via the browser.
+### Method:
+Manually navigated to the file path to read its raw content.
+### URL Path: 
+```text
+/includes/secret.inc
+```
+### Result:
+Found the variable $secret containing the required string to pass the login check.
+
+---
+
+## Level 7: Local File Inclusion (LFI)
+### Objective:
+exploit a vulnerable input parameter to read the password file.
+
+### Observation: 
+The website uses index.php?page=home to load content.
+
+### Vulnerability: 
+LFI (Local File Inclusion). The server does not validate the file path input, allowing access to system files.
+
+### Target File: 
+/etc/natas_webpass/natas8 (Standard OverTheWire password location).
+
+### Payload (URL):
+
+Plaintext
+[http://natas7.natas.labs.overthewire.org/index.php?page=/etc/natas_webpass/natas8](http://natas7.natas.labs.overthewire.org/index.php?page=/etc/natas_webpass/natas8)
+### Result: 
+The server displayed the contents of the password file on the page.
+
+---
+
+## Level 8: Reverse Engineering (Encoding)
+### Objective: 
+Decrypt an encoded secret string found in the source code.
+
+### Analysis: 
+The PHP code used a specific encoding sequence:
+
+base64_encode()
+
+strrev() (Reverse string)
+
+bin2hex()
+
+### Method: 
+Created a Python script to reverse these operations in order: hex2bin -> reverse -> base64_decode.
+
+Script: Used natas8_decoder.py (see repository files) to retrieve the original secret.
+
+---
+
+## Level 9: Command Injection
+### Objective: 
+Inject a shell command into a search utility to read the password file.
+
+### Vulnerability: 
+The application uses passthru("grep -i $key dictionary.txt") without sanitizing the $key input.
+
+### Concept: 
+Using the semicolon ; operator to terminate the grep command and execute a new command.
+
+### Payload:
+
+```bash
+; cat /etc/natas_webpass/natas10
+``` 
+### Result: 
+The server executed the injected cat command and printed the password for Level 10.
